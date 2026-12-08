@@ -1,6 +1,6 @@
 module ncogearthchain-api-graphql
 
-go 1.26.8
+go 1.26.11
 
 require (
 	github.com/allegro/bigcache v1.2.1

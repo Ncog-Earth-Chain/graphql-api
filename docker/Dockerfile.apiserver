@@ -46,19 +46,19 @@
 #     connect. busybox supplies both, for ~8 MB.
 #
 # ---------------------------------------------------------------------------------------------
-# TOOLCHAIN: graphql-api/go.mod declares `go 1.26.8` (REL-03: in lockstep with ncogearthchain and
+# TOOLCHAIN: graphql-api/go.mod declares `go 1.26.11` (REL-03: in lockstep with ncogearthchain and
 # ncog-evm, because golang.org/x/crypto v0.56.0 itself requires go 1.26.0), and the official golang images ship
 # GOTOOLCHAIN=local, so the base image's own Go must ALREADY satisfy that -- it will not
 # download a newer toolchain. GO_VERSION is pinned to an exact patch for reproducibility; raise
 # it when go.mod's minimum moves past it.
 # ---------------------------------------------------------------------------------------------
 
-ARG GO_VERSION=1.26.8
+ARG GO_VERSION=1.26.11
 ARG ALPINE_VERSION=3.22
 # REL-00b: both bases are pulled by DIGEST (the tags' multi-arch index digests, resolved 2026-09-25 from
 # registry-1.docker.io); the tag stays for the reader. Moving GO_VERSION or ALPINE_VERSION means moving the
 # digest with it. scripts/check-release-pins.sh (a blocking ci.yml step) refuses a FROM without one.
-ARG BUILDER_DIGEST=sha256:8ac98ca534ac3f51e1f420a1dd2c15e74c75cfa0f23f3ad27eb5d7236c349a0c
+ARG BUILDER_DIGEST=sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab
 ARG RUNTIME_DIGEST=sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8
 # There is deliberately NO package-version ARG here any more, and no apk anywhere in this file.
 # REL-05 removed the one apk call; the reasoning is at the runtime stage, where the call used to be.
