@@ -335,6 +335,42 @@ type Subscription {
     # Subscribe to receive information about new transactions in the blockchain.
     onTransaction: Transaction!
 }
+# Price represents price information of core Ncogearthchain token
+type Price {
+    "Source unit symbol."
+    fromSymbol: String!
+
+    "Target unit symbol."
+    toSymbol: String!
+
+    "Price of the source symbol unit in target symbol unit."
+    price: Float!
+
+    "Price change in last 24h."
+    change24: Float!
+
+    "Price change in percent in last 24h."
+    changePct24: Float!
+
+    "Open 24h price."
+    open24: Float!
+
+    "Highest 24h price."
+    high24: Float!
+
+    "Lowest 24h price."
+    low24: Float!
+
+    "Volume exchanged in last 24h price."
+    volume24: Float!
+
+    "Market cap of the source unit."
+    marketCap: Float!
+
+    "Timestamp of the last update of this price value."
+    lastUpdate: Long!
+}
+
 # Account defines block-chain account information container
 type Account {
     # Address is the address of the account.
@@ -1588,66 +1624,6 @@ type PendingRewards {
     isOverRange: Boolean!
 }
 
-# Price represents price information of core Ncogearthchain token
-type Price {
-    "Source unit symbol."
-    fromSymbol: String!
-
-    "Target unit symbol."
-    toSymbol: String!
-
-    "Price of the source symbol unit in target symbol unit."
-    price: Float!
-
-    "Price change in last 24h."
-    change24: Float!
-
-    "Price change in percent in last 24h."
-    changePct24: Float!
-
-    "Open 24h price."
-    open24: Float!
-
-    "Highest 24h price."
-    high24: Float!
-
-    "Lowest 24h price."
-    low24: Float!
-
-    "Volume exchanged in last 24h price."
-    volume24: Float!
-
-    "Market cap of the source unit."
-    marketCap: Float!
-
-    "Timestamp of the last update of this price value."
-    lastUpdate: Long!
-}
-
-# RewardClaimList is a list of reward claims linked to delegations.
-type RewardClaimList {
-    # Edges contains provided edges of the sequential list.
-    edges: [RewardClaimListEdge!]!
-
-    # TotalCount is the maximum number of reward claims
-    # available for sequential access.
-    totalCount: Long!
-
-    # PageInfo is an information about the current page
-    # of reward claim edges.
-    pageInfo: ListPageInfo!
-}
-
-# RewardClaimListEdge is a single edge in a sequential list
-# of reward claims.
-type RewardClaimListEdge {
-    # Cursor defines a scroll key to this edge.
-    cursor: Cursor!
-
-    # claim represents the reward claim detail provided by this list edge.
-    claim: RewardClaim!
-}
-
 # RewardClaim represents
 type RewardClaim {
     # address represents the address of the delegator
@@ -1672,6 +1648,30 @@ type RewardClaim {
     # to be processed and granted.
     trxHash: Bytes32!
 }
+# RewardClaimList is a list of reward claims linked to delegations.
+type RewardClaimList {
+    # Edges contains provided edges of the sequential list.
+    edges: [RewardClaimListEdge!]!
+
+    # TotalCount is the maximum number of reward claims
+    # available for sequential access.
+    totalCount: Long!
+
+    # PageInfo is an information about the current page
+    # of reward claim edges.
+    pageInfo: ListPageInfo!
+}
+
+# RewardClaimListEdge is a single edge in a sequential list
+# of reward claims.
+type RewardClaimListEdge {
+    # Cursor defines a scroll key to this edge.
+    cursor: Cursor!
+
+    # claim represents the reward claim detail provided by this list edge.
+    claim: RewardClaim!
+}
+
 # Bytes32 is a 32 byte binary string, represented by 0x prefixed hexadecimal hash.
 scalar Bytes32
 
