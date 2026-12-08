@@ -112,7 +112,13 @@ jobs:
       # to regenerate it would otherwise ship a schema that silently disagrees with the code.
       - name: Schema bundle is current
         run: |
-          bash internal/graphql/schema/tools/make_bundle.sh
+          # sh, NOT bash, and deliberately: internal/graphql/schema/schema.go declares the entry
+          # point as `//go:generate sh ./tools/make_bundle.sh`, so that is the interpreter the
+          # generator really runs under, and on ubuntu-latest /bin/sh is dash. This step used bash,
+          # so a bashism in the generator was invisible here: `read -r -d <NUL>` made dash exit 0
+          # after writing a bundle holding an EMPTY schema (2147 lines -> 5). Run it the way it is
+          # declared, and a shell incompatibility fails in this step instead of in go generate.
+          sh internal/graphql/schema/tools/make_bundle.sh
           git diff --exit-code internal/graphql/schema/bundle.go
 
       # Apply the schema through the same embedded migrations the server runs at startup.
