@@ -24,6 +24,10 @@ on:
 jobs:
   staleness:
     runs-on: ubuntu-latest
+    # Bounded because GitHub's default is 360 minutes. This repository is PUBLIC, so
+    # standard-runner minutes are free and unlimited -- this bounds a wedged job's wall
+    # clock and queue slot, not a bill. Value from measurement: max 40s over 7 runs.
+    timeout-minutes: 10
     env:
       # Floor-exact: setup-go installs the go directive's version from go.mod, and `local` stops the go
       # command from switching to any other.

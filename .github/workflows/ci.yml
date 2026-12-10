@@ -4,9 +4,26 @@ on:
   push:
   pull_request:
 
+# One in-flight run per ref. A superseded run is cancelled rather than finishing a
+# build nobody will look at -- the main lever on wasted minutes for a push-heavy
+# branch, since every queued duplicate is billed in full.
+#
+# cancel-in-progress is CONDITIONAL on purpose. Cancelling a superseded run on the
+# default branch would leave that commit with no verdict at all -- not green, not red,
+# just "cancelled" -- and this file's own header argues that a commit with no CI
+# evidence reads as healthy. Working branches and pull requests get the saving; every
+# commit that lands on the trunk keeps its own result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Bounded because GitHub's default is 360 minutes. This repository is PUBLIC, so
+    # standard-runner minutes are free and unlimited -- this bounds a wedged job's wall
+    # clock and queue slot, not a bill. Value from measurement: max 100s over 21 runs.
+    timeout-minutes: 15
 
     # An ephemeral PostgreSQL so the DB-gated integration tests actually run. Without a
     # database EXPLORER_TEST_DSN is unset and roughly half the pg suite -- every ingest
