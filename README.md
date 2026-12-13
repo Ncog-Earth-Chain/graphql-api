@@ -27,7 +27,7 @@ This is the version you want to be able to connect with Forest v.0.6.0-rc2. The 
 
 ## Building the source
 
-Building `apiserver` requires Go (version 1.25 or later). You can install
+Building `apiserver` requires Go (version 1.26 or later). You can install
 it using your favourite package manager. Once the dependencies are installed, run
 
 ```shell

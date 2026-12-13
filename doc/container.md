@@ -301,6 +301,14 @@ ncog-apiserver:latest  64.6MB
 
 * **Builder** `golang:1.25.14-alpine`. `go.mod` declares `go 1.25.7` and the official images ship
   `GOTOOLCHAIN=local`, so the base image's Go must already satisfy that.
+
+  > The figures in this section are a RECORD of one measured build, taken 2026-09-05. They are
+  > deliberately not edited when the toolchain moves: rewriting the numbers in a record would
+  > claim a measurement that was never taken. The builder has since been raised to
+  > `golang:1.26.12-alpine` (REL-03 to go 1.26, then QUAL-13 1.26.8 -> 1.26.11 on 2026-12-08 and
+  > 1.26.11 -> 1.26.12 on 2026-12-13, all three modules in lockstep). `docker/Dockerfile.apiserver`
+  > is the live pin and is authoritative; the 64.6 MB size above has NOT been re-measured at the
+  > current builder, so treat it as the 2026-09-05 figure and nothing more.
 * **cgo is off.** This module is not the node module: `CGO_ENABLED=0 go build ./cmd/apiserver`
   succeeds and `CGO_ENABLED=0 go list -deps ./cmd/apiserver | grep -i secp256k1` finds nothing.
   The explorer reads the chain over RPC and verifies nothing locally, and this chain's crypto is
