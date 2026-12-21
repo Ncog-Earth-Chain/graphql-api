@@ -1,7 +1,24 @@
 name: CI
 
 on:
+  # `push:` carried NO branch filter, so every push to every branch ran this job AND, once a pull
+  # request existed, the pull_request trigger ran it again on the same commit. MEASURED over the last
+  # 100 runs: 34 runs across 27 distinct commits, 6 of those commits (22%) with more than one run --
+  # 7 duplicate runs, each billed in full. GitHub rounds every job up to the whole minute, so a ~70 s
+  # job costs 2 minutes twice.
+  #
+  # The filter below is the form already used by seven other workflows in this estate (ncog-evm,
+  # ncog-explorer, ncog-trimix-ide, nec-node-sdk, both wallets, the card client): trunk plus the named
+  # long-lived branches. `develop` is included because it is a real integration branch here and
+  # commits land on it without a pull request, so dropping it would leave those commits with no CI.
+  #
+  # THE TRADE, stated rather than hidden: a push to a branch that has no pull request open -- say
+  # `bugs-fix` or `erc20-api` -- now gets no run until the pull request exists. That is deliberate and
+  # is the same trade the other seven workflows already make; a branch with no pull request has no
+  # reviewer either, and `workflow_dispatch` is not wired here, so if you need a verdict before
+  # opening one, open a draft.
   push:
+    branches: [main, master, develop]
   pull_request:
 
 # ONE in-flight run per ref. A superseded run is cancelled rather than finishing a build nobody will
