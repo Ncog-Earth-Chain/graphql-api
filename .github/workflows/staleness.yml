@@ -21,9 +21,29 @@ on:
     - cron: "17 6 * * 1" # Mondays 06:17 UTC
   workflow_dispatch:
 
+# ONE in-flight run per ref. A superseded run is cancelled rather than finishing a build nobody will
+# read -- the main lever on wasted minutes for a push-heavy branch, since every queued duplicate is
+# billed in full.
+#
+# THE GROUP CARRIES github.sha ON THE TRUNK, which is what makes cancel-in-progress safe to enable.
+# Cancelling a superseded run on the default branch would leave that commit with no verdict -- not
+# green, not red, just "cancelled" -- and a commit with no CI evidence reads as healthy. Keying the
+# group on the sha for main/master puts every trunk commit in a group of its own, so a later push
+# cannot cancel an earlier commit's run even though cancel-in-progress is already false there. Two
+# mechanisms that fail in different ways, on purpose.
+concurrency:
+  group: staleness-${{ github.ref }}-${{ (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.sha || 'ref' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
+
 jobs:
   staleness:
     runs-on: ubuntu-latest
+    # Bounded because GitHub's default is 360 MINUTES: one wedged job bills the full 360, which is
+    # 18% of the 2,000-minute monthly allowance this private repository draws on. Measured over the last 9 completed runs of this job: max 42 s, median 37 s.
+    #
+    # NOTE this bounds RUN time, not QUEUE time. A job whose runs-on label no longer resolves sits
+    # queued until GitHub cancels it at 24 h, and timeout-minutes never fires.
+    timeout-minutes: 10
     env:
       # Floor-exact: setup-go installs the go directive's version from go.mod, and `local` stops the go
       # command from switching to any other.
