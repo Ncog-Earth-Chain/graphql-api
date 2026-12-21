@@ -121,7 +121,7 @@ var defVotingSources = make([]string, 0)
 
 // defERC20Logo defines default no-URL value for ERC20 logo list
 var defERC20Logo = map[common.Address]string{
-	common.HexToAddress(EmptyAddress): "https://repository.ncogchain.earth/logos/erc20.svg",
+	common.HexToAddress(EmptyAddress): "https://repository.ncog.com/logos/erc20.svg",
 }
 
 // applyDefaults sets default values for configuration options.

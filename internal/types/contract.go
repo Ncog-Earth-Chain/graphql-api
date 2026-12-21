@@ -183,7 +183,7 @@ func NewSfcContract(addr *common.Address, ver uint64, block *Block, trx *Transac
 		string([]byte{byte((ver >> 16) & 255)}),
 		string([]byte{byte((ver >> 8) & 255)}),
 		string([]byte{byte(ver & 255)}))
-	con.SupportContact = "https://ncogchain.earth"
+	con.SupportContact = "https://ncog.com"
 	con.License = "MIT"
 	con.Compiler = "Solidity"
 	con.SourceCode = "https://github.com/Ncog-Earth-Chain/ncogearthchain-sfc"
