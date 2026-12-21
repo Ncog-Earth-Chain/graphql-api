@@ -23,7 +23,7 @@ on:
 
 # ONE in-flight run per ref. A superseded run is cancelled rather than finishing a build nobody will
 # read -- the main lever on wasted minutes for a push-heavy branch, since every queued duplicate is
-# billed in full.
+# holding a runner slot. Not money: this repository is public, so standard runners are free for it.
 #
 # THE GROUP CARRIES github.sha ON THE TRUNK, which is what makes cancel-in-progress safe to enable.
 # Cancelling a superseded run on the default branch would leave that commit with no verdict -- not
@@ -39,7 +39,11 @@ jobs:
   staleness:
     runs-on: ubuntu-latest
     # Bounded because GitHub's default is 360 MINUTES: one wedged job bills the full 360, which is
-    # 18% of the 2,000-minute monthly allowance this private repository draws on. Measured over the last 9 completed runs of this job: max 42 s, median 37 s.
+    # six hours of a held runner slot and a check that never reports -- NOT billable minutes: this
+    # repository is PUBLIC, so GitHub-hosted standard runners are free and unmetered for it. The
+    # 2,000-minute free-plan allowance an earlier version of this comment invoked is real but applies
+    # to the private repositories in this estate, not to this one. Measured over the last 9 completed
+    # runs of this job: max 42 s, median 37 s.
     #
     # NOTE this bounds RUN time, not QUEUE time. A job whose runs-on label no longer resolves sits
     # queued until GitHub cancels it at 24 h, and timeout-minutes never fires.

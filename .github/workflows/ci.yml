@@ -1,29 +1,42 @@
 name: CI
 
 on:
-  # `push:` carried NO branch filter, so every push to every branch ran this job AND, once a pull
-  # request existed, the pull_request trigger ran it again on the same commit. MEASURED over the last
-  # 100 runs: 34 runs across 27 distinct commits, 6 of those commits (22%) with more than one run --
-  # 7 duplicate runs, each billed in full. GitHub rounds every job up to the whole minute, so a ~70 s
-  # job costs 2 minutes twice.
+  # `push:` carried no branch filter, so every push ran this job AND, once a pull request existed,
+  # `pull_request:` ran it again on the same commit. MEASURED over the last 100 runs: 34 runs across
+  # 27 distinct commits, 6 of those commits (22%) with more than one run -- 7 duplicate runs on an
+  # identical tree, for no additional information.
   #
-  # The filter below is the form already used by seven other workflows in this estate (ncog-evm,
-  # ncog-explorer, ncog-trimix-ide, nec-node-sdk, both wallets, the card client): trunk plus the named
-  # long-lived branches. `develop` is included because it is a real integration branch here and
-  # commits land on it without a pull request, so dropping it would leave those commits with no CI.
+  # The first attempt at this fixed the duplication by NAMING branches -- `[main, master, develop]`
+  # -- and that was wrong twice over, so the reasoning is recorded here rather than repeated:
   #
-  # THE TRADE, stated rather than hidden: a push to a branch that has no pull request open -- say
-  # `bugs-fix` or `erc20-api` -- now gets no run until the pull request exists. That is deliberate and
-  # is the same trade the other seven workflows already make; a branch with no pull request has no
-  # reviewer either, and `workflow_dispatch` is not wired here, so if you need a verdict before
-  # opening one, open a draft.
+  #   * It cut coverage, which is the opposite of the intended saving. Measured against the Branches
+  #     API: this repository has 13 live branches. The list covered ONE of them. `master` does not
+  #     exist here at all (/branches/master 301-redirects) and `develop` is dormant -- tip
+  #     2025-08-20, an ancestor of main, and ZERO workflow runs on it ever -- so 11 of 13 live
+  #     branches silently lost their push run, and two of the three names were already dead.
+  #   * It cited estate precedent that had been REVERSED. ncogearthchain used a named list, measured
+  #     on 2026-12-11 that only 1 of its 5 names still existed while origin carried 42 live branches,
+  #     and moved to `['**']` precisely because a list decays in silence and a test that proves a
+  #     name is present cannot notice it going stale.
+  #
+  # So this is the node repository's measured form instead. `push: ['**']` runs every same-repo
+  # branch, and a pull request from such a branch has the SAME head sha -- GitHub attaches the push
+  # run's results to the pull request, so the Checks tab is populated without a second run. That is
+  # how both properties are had at once; naming branches trades one for the other.
+  #
+  # THE COST, stated rather than hidden: a pull request from a FORK gets no run, because its head sha
+  # was never pushed here. Measured 2026-12-22: of 23 pull requests ever opened on this repository,
+  # 0 came from a fork. This repository is PUBLIC, so that is likelier to change here than in the
+  # private node repository -- if it does, add `pull_request:` back for forks ONLY, with
+  #   if: github.event.pull_request.head.repo.full_name != github.repository
+  # on each job, rather than restoring the blanket duplicate.
   push:
-    branches: [main, master, develop]
-  pull_request:
+    branches: ['**']
+  workflow_dispatch:
 
 # ONE in-flight run per ref. A superseded run is cancelled rather than finishing a build nobody will
-# read -- the main lever on wasted minutes for a push-heavy branch, since every queued duplicate is
-# billed in full.
+# read. The saving is a runner slot and the reviewer's attention, NOT money: this repository is
+# public, so GitHub-hosted standard runners are free and unmetered for it.
 #
 # THE GROUP CARRIES github.sha ON THE TRUNK, which is what makes cancel-in-progress safe to enable.
 # Cancelling a superseded run on the default branch would leave that commit with no verdict -- not
@@ -38,9 +51,15 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    # Bounded because GitHub's default is 360 MINUTES: one wedged job bills the full 360, which is
-    # 18% of the 2,000-minute monthly allowance this private repository draws on. Measured over the last 25 completed runs of this job: max 106 s, median 68 s -- which already includes
-    # waiting for the postgres service to pass its health check.
+    # Bounded because GitHub's default is 360 MINUTES. What that costs here is a wedged job holding a
+    # runner slot and a check that never reports for six hours -- NOT billable minutes: this
+    # repository is PUBLIC (verified against the API, not assumed), and GitHub-hosted standard
+    # runners are free and unmetered for public repositories. An earlier version of this comment
+    # claimed the 360 minutes were "18% of the 2,000-minute monthly allowance this private repository
+    # draws on". That allowance is real -- the organisation is on the free plan -- but it applies to
+    # the PRIVATE repositories in this estate, not to this one. Measured over the last 25 completed
+    # runs of this job: max 106 s, median 68 s -- which already includes waiting for the postgres
+    # service to pass its health check.
     #
     # NOTE this bounds RUN time, not QUEUE time. A job whose runs-on label no longer resolves sits
     # queued until GitHub cancels it at 24 h, and timeout-minutes never fires.
