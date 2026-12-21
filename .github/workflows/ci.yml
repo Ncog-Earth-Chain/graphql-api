@@ -4,9 +4,34 @@ on:
   push:
   pull_request:
 
+# ONE in-flight run per ref. A superseded run is cancelled rather than finishing a build nobody will
+# read -- the main lever on wasted minutes for a push-heavy branch, since every queued duplicate is
+# billed in full.
+#
+# THE GROUP CARRIES github.sha ON THE TRUNK, which is what makes cancel-in-progress safe to enable.
+# Cancelling a superseded run on the default branch would leave that commit with no verdict -- not
+# green, not red, just "cancelled" -- and a commit with no CI evidence reads as healthy. Keying the
+# group on the sha for main/master puts every trunk commit in a group of its own, so a later push
+# cannot cancel an earlier commit's run even though cancel-in-progress is already false there. Two
+# mechanisms that fail in different ways, on purpose.
+concurrency:
+  group: ci-${{ github.ref }}-${{ (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.sha || 'ref' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Bounded because GitHub's default is 360 MINUTES: one wedged job bills the full 360, which is
+    # 18% of the 2,000-minute monthly allowance this private repository draws on. Measured over the last 25 completed runs of this job: max 106 s, median 68 s -- which already includes
+    # waiting for the postgres service to pass its health check.
+    #
+    # NOTE this bounds RUN time, not QUEUE time. A job whose runs-on label no longer resolves sits
+    # queued until GitHub cancels it at 24 h, and timeout-minutes never fires.
+    #
+    # 15 rather than a tight 5: a false red here costs more review time than the minutes a tighter
+    # bound would save, and this job depends on a service container and a sibling checkout, both of
+    # which can be slow without being broken.
+    timeout-minutes: 15
 
     # An ephemeral PostgreSQL so the DB-gated integration tests actually run. Without a
     # database EXPLORER_TEST_DSN is unset and roughly half the pg suite -- every ingest
